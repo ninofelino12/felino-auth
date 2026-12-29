@@ -44,3 +44,17 @@ func TestEmailEndpointsRequireConfiguration(t *testing.T) {
 		}
 	}
 }
+
+func TestInvalidDiscordWebhookDoesNotBlockRequest(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	t.Setenv("DISCORD_WEBHOOK_URL", "://invalid-webhook-url")
+	r := NewRouter()
+
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/health", nil)
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("invalid Discord webhook changed API response: got %d", w.Code)
+	}
+}
