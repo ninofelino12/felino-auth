@@ -20,7 +20,7 @@ func NewRouter() *gin.Engine {
 
 func NewRouterWithDB(db *pgxpool.Pool, jwtSecret []byte) *gin.Engine {
 	r := gin.New()
-	r.Use(gin.Logger(), gin.Recovery())
+	r.Use(gin.Logger(), gin.Recovery(), accessLogWebhook())
 
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
