@@ -27,7 +27,7 @@ Development-only scaffold. Returns a demo identity descriptor, not a signed sess
 - `POST /auth/email/reset-password`
 - `POST /auth/qr/challenges`
 - `GET /auth/qr/challenges/{id}`
-- `POST /auth/auth/qr/challenges/{id}/approve`
+- `POST /auth/qr/challenges/{id}/approve`
 - `POST /auth/qr/challenges/{id}/complete`
 - `POST /auth/refresh`
 - `POST /auth/logout`
