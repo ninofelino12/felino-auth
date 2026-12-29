@@ -10,7 +10,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -131,4 +130,3 @@ func newEmailAuthHandler(db *pgxpool.Pool, secret []byte) (emailAuthHandler, err
 	return emailAuthHandler{db: db, secret: secret}, nil
 }
 
-var _ = pgx.ErrNoRows
