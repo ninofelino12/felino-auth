@@ -46,7 +46,7 @@ func (h emailAuthHandler) register(c *gin.Context) {
 		return
 	}
 	if utf8.RuneCountInString(req.Password) < 12 || len(req.Password) > 72 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "password must be 12 to 72 bytes and at least 12 characters"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "password must be at least 12 characters and no more than 72 bytes"})
 		return
 	}
 	if len(name) > 120 {
@@ -60,8 +60,15 @@ func (h emailAuthHandler) register(c *gin.Context) {
 		return
 	}
 
+	tx, err := h.db.Begin(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not start registration"})
+		return
+	}
+	defer tx.Rollback(c.Request.Context())
+
 	var userID string
-	err = h.db.QueryRow(c.Request.Context(),
+	err = tx.QueryRow(c.Request.Context(),
 		`INSERT INTO users (email, display_name, password_hash)
 		 VALUES ($1, $2, $3) RETURNING id::text`, email, name, string(hash),
 	).Scan(&userID)
@@ -70,9 +77,17 @@ func (h emailAuthHandler) register(c *gin.Context) {
 		return
 	}
 
-	_, _ = h.db.Exec(c.Request.Context(),
+	_, err = tx.Exec(c.Request.Context(),
 		`INSERT INTO identities (user_id, provider, provider_subject)
 		 VALUES ($1::uuid, 'email', $2)`, userID, email)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not create email identity"})
+		return
+	}
+	if err = tx.Commit(c.Request.Context()); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not complete registration"})
+		return
+	}
 
 	c.JSON(http.StatusCreated, gin.H{
 		"user": gin.H{"id": userID, "email": email, "display_name": name},
@@ -94,7 +109,6 @@ func (h emailAuthHandler) login(c *gin.Context) {
 		 FROM users WHERE lower(email) = $1`, email,
 	).Scan(&userID, &displayName, &passwordHash, &status)
 
-	// Keep the response identical for unknown users and wrong passwords.
 	if err != nil || bcrypt.CompareHashAndPassword([]byte(passwordHash), []byte(req.Password)) != nil || status != "active" {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
 		return
@@ -129,4 +143,3 @@ func newEmailAuthHandler(db *pgxpool.Pool, secret []byte) (emailAuthHandler, err
 	}
 	return emailAuthHandler{db: db, secret: secret}, nil
 }
-
