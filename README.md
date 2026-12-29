@@ -1,50 +1,51 @@
 # Felino Auth
 
-Reusable authentication service for the Felino ecosystem.
+Reusable authentication service for applications in the Felino ecosystem.
 
 ## Providers
 
-- **Google**: OAuth 2.0 authorization-code flow (configuration scaffold).
-- **Email**: email/password authentication (implementation scaffold; password hashing and verification are planned).
-- **QR**: short-lived, single-use device pairing flow (API design scaffold).
-- **Demo**: restricted demo sessions with explicit expiry.
+- **Email**: registration and login with bcrypt password hashing and short-lived HS256 access tokens.
+- **Google**: OAuth 2.0 authorization-code flow (planned).
+- **QR**: short-lived, single-use device pairing flow (planned).
+- **Demo**: restricted development scaffold. It does not create a production-authenticated session.
 
 ## Stack
 
-- Go
-- Gin HTTP router
-- PostgreSQL / Neon (planned persistence adapter)
-- JWT sessions (planned; never accept unsigned or unverified tokens)
+- Go 1.23
+- Gin
+- PostgreSQL / Neon via pgx
+- bcrypt password hashing
+- JWT access tokens
 
 ## Quick start
 
+1. Create a PostgreSQL database and apply `migrations/001_init_auth.sql`.
+2. Configure environment variables:
+
 ```bash
+export DATABASE_URL='postgres://...'
+export JWT_SECRET="$(openssl rand -hex 32)"
+```
+
+3. Run:
+
+```bash
+go mod tidy
 go run ./cmd/server
 ```
 
-The server listens on `:8080` by default. Set `PORT` to override it.
+The server listens on `:8080` by default. Without database configuration and a JWT secret of at least 32 bytes, email endpoints return HTTP 503 while health checks remain available.
 
 ## API
 
-- `GET /health` - liveness check
-- `GET /api/v1/auth/providers` - enabled provider list
-- `POST /api/v1/auth/demo` - create a restricted demo session
+- `GET /health`
+- `GET /api/v1/auth/providers`
+- `POST /api/v1/auth/email/register`
+- `POST /api/v1/auth/email/login`
+- `POST /api/v1/auth/demo` (development scaffold only)
 
-The demo endpoint is a development scaffold, not production authentication. It returns a clearly marked demo identity and must not grant access to production data.
+See [docs/email-auth.md](docs/email-auth.md) and [docs/database.md](docs/database.md).
 
-## Configuration
+## Security status
 
-See `.env.example`. Secrets must be provided through environment variables or a secret manager. Never commit OAuth secrets, signing keys, or database credentials.
-
-## Status
-
-This repository currently provides the service skeleton and provider/API boundaries. Google OAuth, email verification, secure password storage, QR pairing, persistent sessions, refresh-token rotation, and RBAC require implementation and tests before production use.
-
-## Security principles
-
-- Hash passwords with Argon2id or bcrypt; never store plaintext.
-- Validate Google ID tokens or complete the OAuth code flow server-side.
-- QR challenges must be random, short-lived, bound to a device/session, and single-use.
-- Demo identities must be isolated from production data and permissions.
-- Use HTTPS, secure cookies where applicable, rate limits, CSRF protections, and audit logs.
-- Store only hashed refresh tokens and rotate them on use.
+Email registration and login are an initial implementation milestone, not a complete production identity platform. Email verification, password reset, refresh-token rotation, rate limiting, session revocation, and application-scoped RBAC remain outstanding. Deploy behind HTTPS and an upstream rate limiter. Never commit secrets or expose production resources to demo identities.
