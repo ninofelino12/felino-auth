@@ -1,0 +1,16 @@
+# Binaries
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+
+# Environment and local secrets
+.env
+.env.*
+!.env.example
+
+# IDE and OS
+.idea/
+.vscode/
+.DS_Store
