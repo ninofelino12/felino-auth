@@ -36,6 +36,12 @@ go run ./cmd/server
 
 The server listens on `:8080` by default. Without database configuration and a JWT secret of at least 32 bytes, email endpoints return HTTP 503 while health checks remain available.
 
+## Discord access logging
+
+Set `DISCORD_WEBHOOK_URL` to your Discord channel webhook URL to receive a message for every HTTP request handled by the service, including `/health`. Leave it empty to disable notifications. Delivery is asynchronous and best-effort: an invalid URL, Discord outage, or timeout will not change the API response. Messages include method, path, HTTP status, and duration only. Query strings, request bodies, passwords, bearer tokens, and request headers are not sent.
+
+Configure the variable in your deployment environment or local `.env` loader. Never commit the actual webhook URL because it grants permission to post to that Discord channel.
+
 ## API
 
 - `GET /health`
