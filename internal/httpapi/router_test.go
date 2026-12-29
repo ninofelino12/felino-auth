@@ -31,3 +31,16 @@ func TestListProviders(t *testing.T) {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, w.Code)
 	}
 }
+
+func TestEmailEndpointsRequireConfiguration(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := NewRouter()
+	for _, path := range []string{"/api/v1/auth/email/register", "/api/v1/auth/email/login"} {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, path, nil)
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusServiceUnavailable {
+			t.Fatalf("expected status %d for %s, got %d", http.StatusServiceUnavailable, path, w.Code)
+		}
+	}
+}
